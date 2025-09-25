@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Futuristic Chatbot</title>
+    <style>
+      /* Reset */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: "Poppins", sans-serif;
+        background: linear-gradient(135deg, #000000, #1a0000);
+        overflow: hidden;
+        color: white;
+      }
+
+      /* Chat container */
+      .chat-wrapper {
+        width: 450px;
+        height: 500px;
+        background: rgba(20, 0, 0, 0.6);
+        border-radius: 20px;
+        backdrop-filter: blur(15px);
+        box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+        position: relative;
+        animation: floatCard 6s ease-in-out infinite;
+      }
+
+      @keyframes floatCard {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-10px) rotate(1deg); }
+      }
+
+      /* Messages box */
+      .messages-box {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px;
+        margin-bottom: 15px;
+        scrollbar-width: thin;
+        scrollbar-color: #ff0000 transparent;
+      }
+      .messages-box::-webkit-scrollbar {
+        width: 6px;
+      }
+      .messages-box::-webkit-scrollbar-thumb {
+        background: #ff0000;
+        border-radius: 10px;
+      }
+
+      /* Single message */
+      .message {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        animation: fadeIn 0.5s ease forwards;
+      }
+      .message img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        box-shadow: 0 0 10px rgba(255, 0, 0, 0.7);
+      }
+      .message.user {
+        background: rgba(255, 0, 0, 0.2);
+        justify-content: flex-end;
+        text-align: right;
+      }
+      .message.robot {
+        background: rgba(255, 255, 255, 0.1);
+        justify-content: flex-start;
+        text-align: left;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      /* Input box */
+      .input-box {
+        display: flex;
+        gap: 10px;
+      }
+      .input-box input {
+        flex: 1;
+        padding: 10px 15px;
+        border: none;
+        border-radius: 20px;
+        outline: none;
+        font-size: 14px;
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        backdrop-filter: blur(5px);
+        transition: all 0.3s ease;
+      }
+      .input-box input:focus {
+        background: rgba(255, 0, 0, 0.2);
+        box-shadow: 0 0 10px #ff0000;
+      }
+
+      /* Send button */
+      .send-button {
+        padding: 10px 18px;
+        border: none;
+        border-radius: 20px;
+        background: linear-gradient(45deg, #ff0000, #990000);
+        color: white;
+        cursor: pointer;
+        font-weight: bold;
+        text-transform: uppercase;
+        transition: 0.3s;
+        box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+      }
+      .send-button:hover {
+        transform: scale(1.1) rotate(-2deg);
+        box-shadow: 0 0 25px rgba(255, 0, 0, 1);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="js-container"></div>
+
+    <script src="https://unpkg.com/supersimpledev/react.js"></script>
+    <script src="https://unpkg.com/supersimpledev/react-dom.js"></script>
+    <script src="https://unpkg.com/supersimpledev/chatbot.js"></script>
+    <script src="https://unpkg.com/supersimpledev/babel.js"></script>
+    <script type="text/babel">
+      function ChatInput({ chatMessages, setChatMessages }) {
+        const [inputText, setInputText] = React.useState('');
+
+        function saveText(event) {
+          setInputText(event.target.value);
+        }
+
+        function sendMessage() {
+          if (!inputText.trim()) return;
+
+          const newChatMessages = [
+            ...chatMessages,
+            { message: inputText, sender: 'user', id: crypto.randomUUID() }
+          ];
+          setChatMessages(newChatMessages);
+
+          const response = Chatbot.getResponse(inputText);
+          setChatMessages([
+            ...newChatMessages,
+            { message: response, sender: 'robot', id: crypto.randomUUID() }
+          ]);
+
+          setInputText('');
+        }
+
+        return (
+          <div className="input-box">
+            <input
+              placeholder="Type a message..."
+              onChange={saveText}
+              value={inputText}
+            />
+            <button className="send-button" onClick={sendMessage}>Send</button>
+          </div>
+        );
+      }
+
+      function ChatMessage({ message, sender }) {
+        return (
+          <div className={`message ${sender}`}>
+            {sender === 'robot' && (
+              <img src="chattboticon.avif" alt="robot" />
+            )}
+            <span>{message}</span>
+            {sender === 'user' && (
+              <img src="profileicon.jpg" alt="user" />
+            )}
+          </div>
+        );
+      }
+
+      function ChatMessages({ chatMessages }) {
+        return (
+          <div className="messages-box">
+            {chatMessages.map((chatmessage) => (
+              <ChatMessage
+                message={chatmessage.message}
+                sender={chatmessage.sender}
+                key={chatmessage.id}
+              />
+            ))}
+          </div>
+        );
+      }
+
+      function App() {
+        const [chatMessages, setChatMessages] = React.useState([]);
+
+        return (
+          <div className="chat-wrapper">
+            <ChatMessages chatMessages={chatMessages} />
+            <ChatInput
+              chatMessages={chatMessages}
+              setChatMessages={setChatMessages}
+            />
+          </div>
+        );
+      }
+
+      const container = document.querySelector('.js-container');
+      ReactDOM.createRoot(container).render(<App />);
+    </script>
+  </body>
+</html>
